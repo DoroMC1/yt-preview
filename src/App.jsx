@@ -1,10 +1,14 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
+import html2canvas from 'html2canvas'
 import Header from './components/Header'
 import EditorPanel from './components/EditorPanel'
-import HomeGrid from './components/HomeGrid'
+import HomeMerged from './components/HomeMerged'
 import SidebarView from './components/SidebarView'
 import SearchView from './components/SearchView'
 import SettingsModal from './components/SettingsModal'
+import ExportModal from './components/ExportModal'
+import ThumbnailLibrary from './components/ThumbnailLibrary'
+import MultiPreview from './components/MultiPreview'
 import DropOverlay from './components/DropOverlay'
 import videoDatabase from './videoDatabase'
 import './App.css'
@@ -12,18 +16,17 @@ import './App.css'
 function shuffle(arr) {
   const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]]
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
   }
   return a
 }
 
+// Seed counts kept so the SettingsModal still has something to tune
+// (the user card's starting position in the seeded fallback grid).
 const HOME_COUNT = 11
-const SIDEBAR_COUNT = 9
-const SEARCH_COUNT = 9
 
-const VIEW_COUNTS = { home: HOME_COUNT, sidebar: SIDEBAR_COUNT, search: SEARCH_COUNT }
-const DEFAULT_INITIAL_POSITION = { home: 5, sidebar: 4, search: 4 }
+const DEFAULT_INITIAL_POSITION = { home: 5, sidebar: 5, search: 5 }
 
 const STORAGE_KEY = 'yt-thumb-previewer'
 
@@ -35,9 +38,29 @@ function sanitizeInitialPosition(raw) {
   const ip = raw && typeof raw === 'object' ? raw : {}
   return {
     home: clampInt(ip.home, HOME_COUNT, DEFAULT_INITIAL_POSITION.home),
-    sidebar: clampInt(ip.sidebar, SIDEBAR_COUNT, DEFAULT_INITIAL_POSITION.sidebar),
-    search: clampInt(ip.search, SEARCH_COUNT, DEFAULT_INITIAL_POSITION.search),
+    sidebar: clampInt(ip.sidebar, HOME_COUNT, DEFAULT_INITIAL_POSITION.sidebar),
+    search: clampInt(ip.search, HOME_COUNT, DEFAULT_INITIAL_POSITION.search),
   }
+}
+
+function sanitizeVideoCount(v, fallback) {
+  return Number.isInteger(v) && v >= 1 && v <= 100 ? v : fallback
+}
+
+function sanitizeView(v) {
+  return v === 'sidebar' || v === 'search' ? v : 'home'
+}
+
+function sanitizeLibrary(raw) {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((it) => it && typeof it.dataUrl === 'string')
+    .map((it) => ({
+      id: String(it.id || Math.random().toString(36).slice(2, 8)),
+      name: String(it.name || 'thumbnail'),
+      dataUrl: it.dataUrl,
+    }))
+    .slice(0, 50)
 }
 
 function loadSaved() {
@@ -46,10 +69,13 @@ function loadSaved() {
     if (raw) {
       const parsed = JSON.parse(raw)
       parsed.initialPosition = sanitizeInitialPosition(parsed.initialPosition)
+      parsed.videoCount = sanitizeVideoCount(parsed.videoCount, 40)
+      parsed.view = sanitizeView(parsed.view)
+      parsed.library = sanitizeLibrary(parsed.library)
       return parsed
     }
   } catch {}
-  return { initialPosition: { ...DEFAULT_INITIAL_POSITION } }
+  return { initialPosition: { ...DEFAULT_INITIAL_POSITION }, videoCount: 40, view: 'home', library: [] }
 }
 
 function fileToDataURL(file) {
@@ -63,7 +89,6 @@ function fileToDataURL(file) {
 function App() {
   const saved = useMemo(loadSaved, [])
 
-  const [view, setView] = useState('home')
   const [thumbnail, setThumbnail] = useState(saved.thumbnail || null)
   const [title, setTitle] = useState(saved.title || '')
   const [duration, setDuration] = useState(saved.duration || '')
@@ -75,8 +100,13 @@ function App() {
   const [theme, setTheme] = useState(saved.theme || 'dark')
   const [initialPosition, setInitialPosition] = useState(saved.initialPosition || DEFAULT_INITIAL_POSITION)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [videoCount, setVideoCount] = useState(saved.videoCount ?? 40)
+  const [view, setView] = useState(saved.view || 'home')
+  const [libOpen, setLibOpen] = useState(false)
+  const [library, setLibrary] = useState(saved.library || [])
+  const [pulled, setPulled] = useState({ items: [], count: 0, loading: false, error: '' })
 
-  // Apply theme to document
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
@@ -89,43 +119,30 @@ function App() {
   const displayDuration = duration || '12:34'
   const displayChannel = channel || 'Your Channel'
 
-  // Persist to localStorage
   useEffect(() => {
-    const data = { title, duration, channel, thumbnail, theme, initialPosition }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  }, [title, duration, channel, thumbnail, theme, initialPosition])
-
-  // Pick random videos whenever seed changes
-  const { homeVideos, sidebarVideos, searchVideos } = useMemo(() => {
-    const shuffled = shuffle(videoDatabase)
-    return {
-      homeVideos: shuffled.slice(0, HOME_COUNT),
-      sidebarVideos: shuffled.slice(HOME_COUNT, HOME_COUNT + SIDEBAR_COUNT),
-      searchVideos: shuffled.slice(HOME_COUNT + SIDEBAR_COUNT, HOME_COUNT + SIDEBAR_COUNT + SEARCH_COUNT),
+    const data = {
+      title, duration, channel, thumbnail, theme, initialPosition,
+      videoCount, view, library,
     }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+  }, [title, duration, channel, thumbnail, theme, initialPosition, videoCount, view, library])
+
+  // Random seeded fake videos used only when nothing has been pulled yet.
+  const { homeVideos } = useMemo(() => {
+    const shuffled = shuffle(videoDatabase)
+    return { homeVideos: shuffled.slice(0, HOME_COUNT) }
   }, [seed])
 
-  const getMaxPos = useCallback(() => {
-    if (view === 'home') return HOME_COUNT
-    if (view === 'sidebar') return SIDEBAR_COUNT
-    return SEARCH_COUNT
-  }, [view])
-
-  const handleRandomize = useCallback(() => {
-    setSeed((s) => s + 1)
-  }, [])
-
+  const handleRandomize = useCallback(() => setSeed((s) => s + 1), [])
   const handleRandomizePosition = useCallback(() => {
-    setUserPosition(Math.floor(Math.random() * (getMaxPos() + 1)))
+    setUserPosition(Math.floor(Math.random() * (HOME_COUNT + 1)))
     setScrollKey((s) => s + 1)
-  }, [getMaxPos])
-
+  }, [])
   const handleShuffleAll = useCallback(() => {
     setSeed((s) => s + 1)
-    setUserPosition(Math.floor(Math.random() * (getMaxPos() + 1)))
+    setUserPosition(Math.floor(Math.random() * (HOME_COUNT + 1)))
     setScrollKey((s) => s + 1)
-  }, [getMaxPos])
-
+  }, [])
   const handlePlaceAtVisual = useCallback((visualIndex) => {
     setUserPosition(visualIndex)
     setScrollKey((s) => s + 1)
@@ -137,23 +154,162 @@ function App() {
       const isFirst = !thumbnail
       setThumbnail(dataURL)
       if (isFirst) {
-        setUserPosition(initialPosition[view] ?? 0)
+        setUserPosition(initialPosition[view] ?? initialPosition.home ?? 0)
         setScrollKey((s) => s + 1)
       }
     }
-  }, [thumbnail, view, initialPosition])
+  }, [thumbnail, initialPosition, view])
 
-  const handleClear = useCallback(() => {
-    setThumbnail(null)
+  const handleClear = useCallback(() => setThumbnail(null), [])
+
+  // Add (many) thumbnails to the library.
+  const handleLibraryAdd = useCallback((newItems) => {
+    setLibrary((prev) => [...prev, ...newItems].slice(-100))
   }, [])
 
-  // Keyboard shortcuts (R = shuffle, when not typing)
+  const handleLibraryDelete = useCallback((id) => {
+    setLibrary((prev) => prev.filter((it) => it.id !== id))
+  }, [])
+
+  // Pick a library thumbnail: uses it as the preview without clearing metadata.
+  const handleLibraryPick = useCallback((item) => {
+    if (item && item.dataUrl) setThumbnail(item.dataUrl)
+  }, [])
+
+  // Toggle the thumbnail library modal.
+  const handleOpenLibrary = useCallback(() => setLibOpen(true), [])
+  const handleCloseLibrary = useCallback(() => setLibOpen(false), [])
+
+  // A pulled YouTube thumbnail fills the editor and pre-fills the metadata.
+  const handlePullPick = useCallback((item) => {
+    if (!item || !item.thumbnailUrl) return
+    setThumbnail(item.thumbnailUrl)
+    if (item.title) setTitle(item.title)
+    if (item.channel) setChannel(item.channel)
+    if (item.duration) setDuration(item.duration)
+  }, [])
+
+  // Resolution presets for the photo export. `natural` keeps the captured
+  // area at its native size; the others cover-crop into a fixed canvas.
+  const EXPORT_PRESETS = {
+    natural: null,
+    '16:9': { w: 1280, h: 720 },
+    '4:3': { w: 1024, h: 768 },
+    '1:1': { w: 1080, h: 1080 },
+  }
+
+  // Export the selected area as a PNG photo. Cross-origin thumbnails
+  // (i.ytimg.com) are converted to data URLs first so html2canvas never
+  // hits CORS taint — i.ytimg.com sends Access-Control-Allow-Origin: *,
+  // so fetching them is allowed.
+  const handleExport = useCallback(async (area, presetKey) => {
+    // html2canvas cannot render a nested <body> clone (it comes out blank), so
+    // for full-page shots capture the app root element — the only in-flow
+    // child of body — which contains everything visible on the page.
+    const targetEl = area === 'full'
+      ? document.body.firstElementChild || document.body
+      : document.querySelector(
+          area === 'home' ? '.merged-home .merged-grid'
+          : area === 'sidebar' ? '.yt-sidebar-view'
+          : '.yt-search-view')
+    if (!targetEl) throw new Error('Could not find the selected area — switch to that tab first.')
+    const clone = targetEl.cloneNode(true)
+    // Don't capture open modals in a full-page shot.
+    clone.querySelectorAll('.settings-backdrop, .export-backdrop, .lib-modal').forEach((el) => el.remove())
+    // Fixed-position chrome (header, tabs, editor panel) would render at
+    // viewport coordinates inside the off-screen holder — make them static so
+    // they appear in-flow. The editor panel is pinned to the viewport bottom
+    // on screen, so move it to the end of the clone to match that layout.
+    clone.querySelectorAll('.yt-header, .yt-tabs, .editor-panel').forEach((el) => {
+      el.style.position = 'static'
+      el.style.top = ''
+      el.style.bottom = ''
+      el.style.left = ''
+      el.style.right = ''
+    })
+    const editorPanel = clone.querySelector('.editor-panel')
+    if (editorPanel) clone.appendChild(editorPanel)
+    const holder = document.createElement('div')
+    holder.style.cssText = 'position:fixed;top:-9999px;left:0;width:' + targetEl.offsetWidth + 'px;'
+    holder.appendChild(clone)
+    document.body.appendChild(holder)
+    try {
+      const imgs = Array.from(clone.querySelectorAll('img'))
+      // Lazy images never load while off-screen — force eager loading on the clone.
+      imgs.forEach((img) => img.removeAttribute('loading'))
+      await Promise.all(imgs.map(async (img) => {
+        const src = img.getAttribute('src') || ''
+        if (!src || src.startsWith('data:')) return
+        try {
+          const buf = await fetch(src, { redirect: 'follow' })
+          const blob = await buf.blob()
+          const reader = new FileReader()
+          const dataUrl = await new Promise((resolve, reject) => {
+            reader.onload = () => resolve(reader.result)
+            reader.onerror = () => reject(new Error('Failed to read image'))
+            reader.readAsDataURL(blob)
+          })
+          img.src = dataUrl
+        } catch {}
+      }))
+      // Wait for any remaining images (fetch failed) with a timeout guard so
+      // the export can never hang forever.
+      await Promise.all(imgs.map((img) => new Promise((resolve) => {
+        if (img.complete || !img.getAttribute('src')) return resolve()
+        const t = setTimeout(resolve, 10000)
+        img.onload = () => { clearTimeout(t); resolve() }
+        img.onerror = () => { clearTimeout(t); resolve() }
+      })))
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-primary') || '#1e1e2c'
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        backgroundColor: bg,
+        logging: false,
+        useCors: true,
+      })
+      // Apply the resolution preset: cover-crop into a fixed-size canvas.
+      let outCanvas = canvas
+      const preset = EXPORT_PRESETS[presetKey]
+      if (preset) {
+        outCanvas = document.createElement('canvas')
+        outCanvas.width = preset.w
+        outCanvas.height = preset.h
+        const ctx = outCanvas.getContext('2d')
+        ctx.fillStyle = bg
+        ctx.fillRect(0, 0, preset.w, preset.h)
+        const scale = Math.max(preset.w / canvas.width, preset.h / canvas.height)
+        const dw = canvas.width * scale
+        const dh = canvas.height * scale
+        // Center horizontally; anchor to the top when content is taller than
+        // the frame (so tall grids start at the top of the export), otherwise
+        // center vertically.
+        const x = (preset.w - dw) / 2
+        const y = dh >= preset.h ? 0 : (preset.h - dh) / 2
+        ctx.drawImage(canvas, x, y, dw, dh)
+      }
+      const blob = await new Promise((resolve, reject) => {
+        outCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Failed to encode canvas')), 'image/png')
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = (title || 'yt-preview') + '-preview.png'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 30000)
+    } catch (e) {
+      throw e // The export modal shows the error inline.
+    } finally {
+      holder.remove()
+    }
+  }, [title])
+
+  // Keyboard shortcut: R = shuffle the seeded fallback grid.
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
-      if (e.key === 'r' || e.key === 'R') {
-        handleShuffleAll()
-      }
+      if (e.key === 'r' || e.key === 'R') handleShuffleAll()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -179,21 +335,15 @@ function App() {
   // Global drag & drop
   useEffect(() => {
     let dragCounter = 0
-
     const onDragEnter = (e) => {
       e.preventDefault()
       dragCounter++
-      if (e.dataTransfer.types.includes('Files')) {
-        setDragging(true)
-      }
+      if (e.dataTransfer.types.includes('Files')) setDragging(true)
     }
     const onDragLeave = (e) => {
       e.preventDefault()
       dragCounter--
-      if (dragCounter <= 0) {
-        dragCounter = 0
-        setDragging(false)
-      }
+      if (dragCounter <= 0) { dragCounter = 0; setDragging(false) }
     }
     const onDragOver = (e) => e.preventDefault()
     const onDrop = (e) => {
@@ -203,7 +353,6 @@ function App() {
       const file = e.dataTransfer.files?.[0]
       if (file) handleImage(file)
     }
-
     window.addEventListener('dragenter', onDragEnter)
     window.addEventListener('dragleave', onDragLeave)
     window.addEventListener('dragover', onDragOver)
@@ -218,28 +367,13 @@ function App() {
 
   return (
     <>
-      <Header theme={theme} onToggleTheme={toggleTheme} onOpenSettings={() => setSettingsOpen(true)} />
-      <nav className="yt-tabs">
-        <button
-          className={`tab ${view === 'home' ? 'active' : ''}`}
-          onClick={() => setView('home')}
-        >
-          Home Grid
-        </button>
-        <button
-          className={`tab ${view === 'sidebar' ? 'active' : ''}`}
-          onClick={() => setView('sidebar')}
-        >
-          Sidebar / Up Next
-        </button>
-        <button
-          className={`tab ${view === 'search' ? 'active' : ''}`}
-          onClick={() => setView('search')}
-        >
-          Search Results
-        </button>
-      </nav>
-
+      <Header
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onExport={() => setExportOpen(true)}
+        onOpenLibrary={handleOpenLibrary}
+      />
       <DropOverlay active={dragging} />
 
       <EditorPanel
@@ -256,8 +390,14 @@ function App() {
         onShuffleAll={handleShuffleAll}
       />
 
+      <nav className="yt-tabs" aria-label="View mode">
+        <button className={'tab' + (view === 'home' ? ' active' : '')} onClick={() => setView('home')}>Home Grid</button>
+        <button className={'tab' + (view === 'sidebar' ? ' active' : '')} onClick={() => setView('sidebar')}>Sidebar / Up Next</button>
+        <button className={'tab' + (view === 'search' ? ' active' : '')} onClick={() => setView('search')}>Search Results</button>
+      </nav>
+
       {view === 'home' && (
-        <HomeGrid
+        <HomeMerged
           thumbnail={thumbnail}
           title={displayTitle}
           duration={displayDuration}
@@ -267,8 +407,12 @@ function App() {
           userPosition={userPosition}
           scrollKey={scrollKey}
           onPlaceAt={handlePlaceAtVisual}
+          onPick={handlePullPick}
+          onItemsChange={setPulled}
+          videoCount={videoCount}
         />
       )}
+
       {view === 'sidebar' && (
         <SidebarView
           thumbnail={thumbnail}
@@ -276,12 +420,13 @@ function App() {
           duration={displayDuration}
           channel={displayChannel}
           onFileSelect={handleImage}
-          videos={sidebarVideos}
+          videos={pulled.items.length ? pulled.items : homeVideos}
           userPosition={userPosition}
           scrollKey={scrollKey}
           onPlaceAt={handlePlaceAtVisual}
         />
       )}
+
       {view === 'search' && (
         <SearchView
           thumbnail={thumbnail}
@@ -289,19 +434,45 @@ function App() {
           duration={displayDuration}
           channel={displayChannel}
           onFileSelect={handleImage}
-          videos={searchVideos}
+          videos={pulled.items.length ? pulled.items : homeVideos}
           userPosition={userPosition}
           scrollKey={scrollKey}
           onPlaceAt={handlePlaceAtVisual}
         />
       )}
 
+      <MultiPreview
+        items={library.map((it) => ({ id: it.id, url: it.dataUrl, title: it.name }))}
+        onRemove={handleLibraryDelete}
+        onOpenLibrary={() => setLibOpen(true)}
+      />
+
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        videoCount={videoCount}
+        onVideoCountChange={setVideoCount}
         initialPosition={initialPosition}
         onChange={setInitialPosition}
-        viewCounts={VIEW_COUNTS}
+        viewCounts={{ home: HOME_COUNT, sidebar: HOME_COUNT, search: HOME_COUNT }}
+        onOpenLibrary={handleOpenLibrary}
+      />
+
+      <ExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        view={view}
+        title={title}
+        onExport={handleExport}
+      />
+
+      <ThumbnailLibrary
+        open={libOpen}
+        onClose={handleCloseLibrary}
+        library={library}
+        onAdd={handleLibraryAdd}
+        onPick={handleLibraryPick}
+        onDelete={handleLibraryDelete}
       />
     </>
   )

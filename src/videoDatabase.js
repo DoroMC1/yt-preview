@@ -45,3 +45,70 @@ const videoDatabase = [
 ]
 
 export default videoDatabase
+
+// ─── YT Pull helpers ────────────────────────────────
+// Category key -> label (shown as chips in the search bar).
+export const CATEGORY_LABELS = {
+  "": "All",
+  "10": "Music",
+  "20": "Film & Video",
+  "28": "Nonprofit",
+  "30": "Animation",
+  "36": "Video Gaming",
+  "40": "Science & Tech",
+  "42": "Autos & Vehicles",
+  "43": "Pets & Animals",
+  "45": "People",
+  "46": "Sports",
+  "48": "Travel",
+
+  // ── Minecraft Redstone ── (broad -> specific)
+  "mc": "Minecraft Redstone",
+  "mct": "Redstone Tutorials",
+  "mcm": "Redstone Machines",
+  "mcr": "Redstone Tricks",
+  "mci": "Redstone Ideas",
+}
+
+function formatDuration(seconds) {
+  let total = Math.floor(seconds || 0)
+  if (Number.isNaN(total)) total = 0
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+  return `${m}:${String(s).padStart(2, "0")}`
+}
+
+function formatViews(count) {
+  const n = Number(count) || 0
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M views`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}K views`
+  return `${n} views`
+}
+
+// Convert one /yt search result into a home-page card object.
+function toCard(result) {
+  const r = result || {}
+  const views = (r.views || "").replace(/[^0-9,]/g, "")
+  const viewCount = Number(views.replace(/,/g, "")) || 0
+  return {
+    id: r.id || "",
+    title: r.title || "(No title)",
+    channel: r.channel || "Unknown channel",
+    channelUrl: r.url || "",
+    thumbnailUrl: r.thumb || "",
+    viewCount: viewCount,
+    likeCount: 0,
+    publishedText: r.published || "",
+    duration: r.duration || "",
+    description: r.description || "",
+  }
+}
+
+function toCards(results) {
+  if (!results || !Array.isArray(results)) return []
+  return results.map(toCard)
+}
+
+export { toCards, toCard, formatDuration, formatViews }

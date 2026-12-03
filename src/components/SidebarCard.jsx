@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react'
+import { formatViews } from '../videoDatabase.js'
 import './SidebarCard.css'
 
 function SidebarCard({ video, isUser, thumbnail, title, duration, channel, onFileSelect, scrollKey, onContextMenu }) {
@@ -50,14 +51,14 @@ function SidebarCard({ video, isUser, thumbnail, title, duration, channel, onFil
     <div className="sidebar-card" onContextMenu={onContextMenu}>
       <div className="sidebar-thumb-wrapper">
         <div className="sidebar-thumb">
-          <img src={`${import.meta.env.BASE_URL}thumbs/${video.id}.jpg`} alt={video.title} />
+          <img src={video.thumbnailUrl || `${import.meta.env.BASE_URL}thumbs/${video.id}.jpg`} alt={video.title} />
         </div>
         <span className="duration-badge-sm">{video.duration}</span>
       </div>
       <div className="sidebar-meta">
         <h4 className="video-title">{video.title}</h4>
         <p className="channel-name">{video.channel}</p>
-        <p className="video-stats">{video.views} &middot; {video.age}</p>
+        <p className="video-stats">{video.views || (video.viewCount ? formatViews(video.viewCount) : '')} &middot; {video.age || video.publishedText || ''}</p>
       </div>
     </div>
   )

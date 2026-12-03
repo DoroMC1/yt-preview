@@ -1,42 +1,88 @@
 # YouTube Thumbnail Previewer
 
-Preview how your YouTube thumbnail looks in context — alongside real video thumbnails in YouTube's actual UI layouts.
-
-![Preview](public/preview.png)
+Preview how your YouTube thumbnail looks in context — alongside real YouTube
+video thumbnails in YouTube's actual UI layouts. You can also pull **real YouTube
+search results** (thumbnails, titles, durations, view counts) directly from
+inside the app.
 
 ## Features
 
 - **Three preview modes**: Home Grid, Sidebar (Up Next), and Search Results
 - **Upload your thumbnail**: click, drag & drop, or paste (Ctrl+V) anywhere on the page
 - **Edit video details**: title, duration (auto-formatted), and channel name
+- **Real YouTube search**: pick a topic or type a query, and the app pulls real
+  YouTube results (thumbnails + metadata) via `/yt` — so search behaves like
+  YouTube search and reliably returns **many results** (fan-out of multiple
+  queries merged, not a single thin query)
+- **Topic/niche chips**: Music, Gaming, Tech, Sports, Travel, … and a dedicated
+  **Minecraft Redstone** block (broad Redstone, Tutorials, Machines, Tricks, Ideas)
+  so you can pull exactly the Redstone content you want
 - **Randomize**: shuffle surrounding thumbnails and your video's position in the layout
-- **30 real YouTube thumbnails** bundled locally for instant, offline-ready previewing
 - **Persistent**: your thumbnail and settings are saved in localStorage across sessions
-- **Fully local**: no backend, no data sent anywhere
+- **One-command start**: `./start.sh` installs, builds, and runs everything
 
-## Getting Started
+## Quick start
 
-Requires **Node.js 18+**.
+```bash
+./start.sh                 # installs deps, builds, runs on http://127.0.0.1:8733
+```
+
+Then open [http://127.0.0.1:8733/thumbnail/](http://127.0.0.1:8733/thumbnail/).
+
+### Custom options
+
+```bash
+./start.sh --port 9000      # run on a custom port
+./start.sh --skip-build     # skip the build step (reuse existing dist/)
+PORT=8733 npm start         # equivalent to running start.sh
+```
+
+## Development
 
 ```bash
 npm install
-npm run dev
+npm run dev          # Vite dev server on http://localhost:5173 (no /yt backend)
 ```
 
-Then open [http://localhost:5173](http://localhost:5173).
-
-## Build
+## Build (without the server)
 
 ```bash
 npm run build
 npm run preview
 ```
 
+## The /yt backend
+
+The local server (`server.js`) serves the built React app **and** a small `/yt`
+endpoint that returns real YouTube search results:
+
+```
+GET /yt?q=<query>&limit=<1..100>
+```
+
+It uses **yt-dlp** (no YouTube API key needed). To return a lot of results even
+for narrow topics, each request fans out a set of related queries (the base
+query plus variations) and merges/dedupes them — which is why you get many videos
+instead of a handful.
+
+| Flag/env            | Default | Meaning                              |
+|---------------------|---------|--------------------------------------|
+| `YT_DLP`            | `yt-dlp`| path/name of the yt-dlp executable   |
+| `YT_FANOUT`         | `5`     | how many related queries to fan out  |
+| `YT_PER_QUERY`      | `12`   | max results fetched per query        |
+| `PORT`              | `8733`  | server port                           |
+
+## Dependencies
+
+- **Node.js 18+**
+- **yt-dlp** — install once, either via `pip install yt-dlp` or `pipx install yt-dlp`
+
 ## Tech Stack
 
 - React 19
 - Vite
 - No external UI libraries
+- yt-dlp for real YouTube search (server-side)
 
 ## License
 

@@ -1,0 +1,101 @@
+/* YT home page layout: search bar, status, big card grid */
+
+.yt-pull-home {
+  padding: 112px 24px 90px;
+}
+
+.yt-pull-bar {
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 16px 24px 6px;
+}
+
+.yt-search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 760px;
+}
+
+.yt-search-input input {
+  flex: 1;
+  height: 46px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: 40px;
+  color: var(--text-primary);
+  padding: 0 18px;
+  font-size: 16px;
+  outline: none;
+  font-family: inherit;
+}
+.yt-search-input input::placeholder { color: var(--text-muted); }
+.yt-search-input input:focus { border-color: var(--accent); }
+
+.yt-search-go {
+  height: 46px;
+  min-width: 104px;
+  background: var(--upload-bg);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.yt-search-go:hover { background: var(--upload-hover); }
+.yt-search-go:disabled { opacity: 0.6; }
+
+.yt-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.yt-chip {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.yt-chip:hover { background: var(--bg-hover); }
+.yt-chip.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.yt-pull-status {
+  max-width: 1800px;
+  margin: 0 auto 18px;
+  padding: 0 24px;
+  font-size: 13px;
+}
+.yt-pull-status .status { color: var(--text-primary); }
+.yt-pull-status .status.loading { color: var(--text-secondary); }
+.yt-pull-status .status.error { color: #ff6e6e; }
+.yt-pull-status .status.muted { color: var(--text-muted); }
+
+/* big home-style grid (matches HomeGrid) */
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+@media (max-width: 600px) {
+  .video-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,112 @@
+.export-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+}
+
+.export-panel {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 420px;
+  padding: 20px 22px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.export-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.export-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.export-close {
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+.export-close:hover { background: var(--bg-elevated); }
+
+.export-section {
+  margin-bottom: 16px;
+}
+
+.export-subhead {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.export-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.export-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.export-option.active {
+  border-color: var(--accent, #3ea6ff);
+  background: var(--bg-elevated);
+}
+
+.export-option input[type="radio"] {
+  accent-color: var(--accent, #3ea6ff);
+}
+
+.export-hint {
+  margin-left: 8px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.export-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #ff6e6e;
+  background: rgba(255, 110, 110, 0.1);
+  border-radius: 8px;
+}
+
+.export-btn {
+  width: 100%;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent, #3ea6ff);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.export-btn:hover { opacity: 0.9; }
+.export-btn:disabled { opacity: 0.5; cursor: not-allowed; }

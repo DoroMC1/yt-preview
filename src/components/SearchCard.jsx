@@ -1,5 +1,6 @@
 import { useRef, useEffect } from 'react'
 import { avatarColor } from '../avatarColor'
+import { formatViews } from '../videoDatabase.js'
 import './SearchCard.css'
 
 function SearchCard({ video, isUser, thumbnail, title, duration, channel, onFileSelect, scrollKey, onContextMenu }) {
@@ -60,13 +61,13 @@ function SearchCard({ video, isUser, thumbnail, title, duration, channel, onFile
     <div className="search-card" onContextMenu={onContextMenu}>
       <div className="search-thumb-wrapper">
         <div className="search-thumb">
-          <img src={`${import.meta.env.BASE_URL}thumbs/${video.id}.jpg`} alt={video.title} />
+          <img src={video.thumbnailUrl || `${import.meta.env.BASE_URL}thumbs/${video.id}.jpg`} alt={video.title} />
         </div>
         <span className="search-duration">{video.duration}</span>
       </div>
       <div className="search-info">
         <h3 className="search-title">{video.title}</h3>
-        <p className="search-stats">{video.views} &middot; {video.age}</p>
+        <p className="search-stats">{video.views || (video.viewCount ? formatViews(video.viewCount) : '')} &middot; {video.age || video.publishedText || ''}</p>
         <div className="search-channel">
           <div className="search-avatar" style={{ background: avatarColor(video.channel) }}>
             {video.channel[0].toUpperCase()}
