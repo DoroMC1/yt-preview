@@ -277,15 +277,42 @@ function App() {
         const ctx = outCanvas.getContext('2d')
         ctx.fillStyle = bg
         ctx.fillRect(0, 0, preset.w, preset.h)
+        // The visible source window in canvas pixels (cover-crop).
         const scale = Math.max(preset.w / canvas.width, preset.h / canvas.height)
-        const dw = canvas.width * scale
-        const dh = canvas.height * scale
+        const wSrc = preset.w / scale
+        const hSrc = preset.h / scale
         // Center horizontally; anchor to the top when content is taller than
         // the frame (so tall grids start at the top of the export), otherwise
         // center vertically.
-        const x = (preset.w - dw) / 2
-        const y = dh >= preset.h ? 0 : (preset.h - dh) / 2
-        ctx.drawImage(canvas, x, y, dw, dh)
+        let sx = (canvas.width - wSrc) / 2
+        let sy = canvas.height >= hSrc ? 0 : (canvas.height - hSrc) / 2
+        // Keep the user's own thumbnail in frame: if the default crop would
+        // cut off their card, shift the window minimally so it fits.
+        if (thumbnail) {
+          const card = clone.querySelector('img[alt="Your thumbnail"]')?.closest('.video-card, .sidebar-card, .search-card')
+          if (card) {
+            const cRect = card.getBoundingClientRect()
+            const tRect = clone.getBoundingClientRect()
+            // Canvas px = CSS px * (canvas.width / element width).
+            const k = canvas.width / Math.max(tRect.width, 1)
+            const cx1 = (cRect.left - tRect.left) * k
+            const cy1 = (cRect.top - tRect.top) * k
+            const cx2 = (cRect.right - tRect.left) * k
+            const cy2 = (cRect.bottom - tRect.top) * k
+            if (!(sx <= cx1 && sx + wSrc >= cx2 && sy <= cy1 && sy + hSrc >= cy2)) {
+              // Valid window positions that keep the card inside:
+              // [cx2 - wSrc, cx1] ∩ [0, W - wSrc] (same for y). Clamp the
+              // default position into that range — a minimal shift.
+              const loX = Math.max(cx2 - wSrc, 0)
+              const hiX = Math.min(cx1, canvas.width - wSrc)
+              if (loX <= hiX) sx = Math.min(Math.max(sx, loX), hiX)
+              const loY = Math.max(cy2 - hSrc, 0)
+              const hiY = Math.min(cy1, canvas.height - hSrc)
+              if (loY <= hiY) sy = Math.min(Math.max(sy, loY), hiY)
+            }
+          }
+        }
+        ctx.drawImage(canvas, sx, sy, wSrc, hSrc, 0, 0, preset.w, preset.h)
       }
       const blob = await new Promise((resolve, reject) => {
         outCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Failed to encode canvas')), 'image/png')
@@ -303,7 +330,7 @@ function App() {
     } finally {
       holder.remove()
     }
-  }, [title])
+  }, [title, thumbnail])
 
   // Keyboard shortcut: R = shuffle the seeded fallback grid.
   useEffect(() => {
