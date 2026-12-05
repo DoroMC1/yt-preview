@@ -5,6 +5,7 @@ import EditorPanel from './components/EditorPanel'
 import HomeMerged from './components/HomeMerged'
 import SidebarView from './components/SidebarView'
 import SearchView from './components/SearchView'
+import CompareView from './components/CompareView'
 import SettingsModal from './components/SettingsModal'
 import ExportModal from './components/ExportModal'
 import ThumbnailLibrary from './components/ThumbnailLibrary'
@@ -91,6 +92,18 @@ function sanitizeLibrary(raw) {
     .slice(0, 50)
 }
 
+function sanitizeCompareItems(raw) {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((it) => it && typeof it.dataUrl === 'string')
+    .map((it) => ({
+      id: String(it.id || Math.random().toString(36).slice(2, 8)),
+      name: String(it.name || 'thumbnail'),
+      dataUrl: it.dataUrl,
+    }))
+    .slice(0, 50)
+}
+
 function loadSaved() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -100,6 +113,7 @@ function loadSaved() {
       parsed.videoCount = sanitizeVideoCount(parsed.videoCount, 40)
       parsed.view = sanitizeView(parsed.view)
       parsed.library = sanitizeLibrary(parsed.library)
+      parsed.compareItems = sanitizeCompareItems(parsed.compareItems)
       parsed.query = sanitizeQuery(parsed.query)
       parsed.niche = sanitizeNiche(parsed.niche)
       parsed.types = sanitizeTypes(parsed.types)
@@ -108,7 +122,7 @@ function loadSaved() {
     }
   } catch {}
   return {
-    initialPosition: { ...DEFAULT_INITIAL_POSITION }, videoCount: 40, view: 'home', library: [],
+    initialPosition: { ...DEFAULT_INITIAL_POSITION }, videoCount: 40, view: 'home', library: [], compareItems: [],
     query: '', niche: 'All', types: DEFAULT_TYPES, limit: 40,
   }
 }
@@ -140,6 +154,7 @@ function App() {
   const [view, setView] = useState(saved.view || 'home')
   const [libOpen, setLibOpen] = useState(false)
   const [library, setLibrary] = useState(saved.library || [])
+  const [compareItems, setCompareItems] = useState(saved.compareItems || [])
   const [pulled, setPulled] = useState({ items: [], count: 0, loading: false, error: '' })
   const [query, setQuery] = useState(saved.query || '')
   const [niche, setNiche] = useState(saved.niche || 'All')
@@ -161,10 +176,10 @@ function App() {
   useEffect(() => {
     const data = {
       title, duration, channel, thumbnail, theme, initialPosition,
-      videoCount, view, library, query, niche, types, limit,
+      videoCount, view, library, compareItems, query, niche, types, limit,
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  }, [title, duration, channel, thumbnail, theme, initialPosition, videoCount, view, library, query, niche, types, limit])
+  }, [title, duration, channel, thumbnail, theme, initialPosition, videoCount, view, library, compareItems, query, niche, types, limit])
 
   // Random seeded fake videos used only when nothing has been pulled yet.
   const { homeVideos } = useMemo(() => {
@@ -214,6 +229,20 @@ function App() {
   const handleLibraryPick = useCallback((item) => {
     if (item && item.dataUrl) setThumbnail(item.dataUrl)
   }, [])
+
+  // Add a library thumbnail to the comparison set (deduped by id).
+  const handleCompareAdd = useCallback((item) => {
+    if (!item || !item.dataUrl) return
+    setCompareItems((prev) =>
+      prev.some((it) => it.id === item.id) ? prev : [...prev, { id: item.id, name: item.name, dataUrl: item.dataUrl }]
+    )
+  }, [])
+
+  const handleCompareRemove = useCallback((id) => {
+    setCompareItems((prev) => prev.filter((it) => it.id !== id))
+  }, [])
+
+  const handleCompareClear = useCallback(() => setCompareItems([]), [])
 
   // Pull real YouTube results for the current query/niche into all views.
   const pull = useCallback(async () => {
@@ -495,6 +524,7 @@ function App() {
         <button className={'tab' + (view === 'home' ? ' active' : '')} onClick={() => setView('home')}>Home Grid</button>
         <button className={'tab' + (view === 'sidebar' ? ' active' : '')} onClick={() => setView('sidebar')}>Sidebar / Up Next</button>
         <button className={'tab' + (view === 'search' ? ' active' : '')} onClick={() => setView('search')}>Search Results</button>
+        <button className={'tab' + (view === 'compare' ? ' active' : '')} onClick={() => setView('compare')}>Compare</button>
       </nav>
 
       {/* Combined search bar — available on every page. */}
@@ -561,6 +591,18 @@ function App() {
         />
       )}
 
+      {view === 'compare' && (
+        <CompareView
+          items={compareItems}
+          onRemove={handleCompareRemove}
+          onClearAll={handleCompareClear}
+          onAdd={() => setLibOpen(true)}
+          title={displayTitle}
+          duration={displayDuration}
+          channel={displayChannel}
+        />
+      )}
+
       <MultiPreview
         items={library.map((it) => ({ id: it.id, url: it.dataUrl, title: it.name }))}
         onRemove={handleLibraryDelete}
@@ -593,6 +635,7 @@ function App() {
         onAdd={handleLibraryAdd}
         onPick={handleLibraryPick}
         onDelete={handleLibraryDelete}
+        onAddToCompare={handleCompareAdd}
       />
     </>
   )

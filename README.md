@@ -19,6 +19,8 @@ inside the app.
   when you type or pick a niche, and the results show in all three views
 - **Minecraft Redstone niches** (data-driven): All, broad Redstone, Tutorials,
   Machines, Tricks, Ideas — so you can pull exactly the Redstone content you want
+- **Compare view**: show several of your own thumbnails side by side as YouTube
+  video cards (add them from the library via “Add to compare”) to pick the best one
 - **Randomize**: shuffle surrounding thumbnails and your video's position in the layout
 - **Persistent**: your thumbnail and settings are saved in localStorage across sessions
 - **One-command start**: `./start.sh` installs, builds, and runs everything

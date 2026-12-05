@@ -5,7 +5,7 @@ import './ThumbnailLibrary.css'
 // multiple file picker, paste), browse them as thumbnails, copy one to the
 // editor, or delete them.
 function ThumbnailLibrary({
-  open, onClose, library, onAdd, onPick, onDelete,
+  open, onClose, library, onAdd, onPick, onDelete, onAddToCompare,
 }) {
   const fileInput = useRef(null)
   const [toast, setToast] = useState('')
@@ -50,6 +50,12 @@ function ThumbnailLibrary({
     onClose()
   }
 
+  const handleCompare = (item) => {
+    if (!onAddToCompare) return
+    onAddToCompare(item)
+    show(`Added “${item.name || 'thumbnail'}” to comparison.`)
+  }
+
   return (
     <div className={`lib-modal ${open ? 'lib-open' : ''}`} role="dialog" aria-modal="true">
       <div className="lib-backdrop" onClick={onClose} />
@@ -87,6 +93,11 @@ function ThumbnailLibrary({
                 <button className="lib-use" onClick={() => handleCopy(item)}>
                   Use as preview
                 </button>
+                {onAddToCompare && (
+                  <button className="lib-compare" onClick={() => handleCompare(item)}>
+                    Add to compare
+                  </button>
+                )}
                 <button
                   className="lib-delete"
                   onClick={() => onDelete(item.id)}

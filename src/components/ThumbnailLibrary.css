@@ -125,6 +125,16 @@
   color: #fff;
 }
 
+.lib-compare {
+  border: none;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  background: rgba(0, 120, 80, 0.5);
+  color: #fff;
+}
+
 .lib-delete {
   background: rgba(120, 0, 0, 0.5);
 }
