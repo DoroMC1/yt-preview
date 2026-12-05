@@ -6,7 +6,7 @@
 #                                                 # (requires TS_AUTHKEY in .env, see .env.example)
 #
 # Access from any device on your tailnet:
-#   http://<minetan>.taileac19e.ts.net:8733/thumbnail/
+#   http://<minetan>.taileac19e.ts.net:18733/thumbnail/
 
 services:
   tailscale:
@@ -29,7 +29,7 @@ services:
     build: .
     container_name: yt-preview
     environment:
-      - PORT=8733
+      - PORT=18733
     ports:
-      - "8733:8733"
+      - "18733:18733"
     restart: unless-stopped
