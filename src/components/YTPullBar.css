@@ -1,8 +1,6 @@
-/* YT Pull — search bar + home-style grid (looks like the YT home page) */
-
-.yt-pull-home {
-  padding: 112px 24px 90px;
-}
+/* Combined search bar: YT-style query input, niche chips, type filters,
+   limit slider, status line. Rendered once above the view tabs so it is
+   available on every page. */
 
 .yt-pull-bar {
   max-width: 1800px;
@@ -76,26 +74,54 @@
   border-color: var(--accent);
 }
 
+/* Type filters + limit slider, on one wrapping row. */
+.yt-pull-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.type-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.tchk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.tchk .tname { color: var(--text-muted); text-transform: capitalize; }
+
+.pull-limit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.pull-limit span {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pull-limit input[type="range"] { width: 160px; }
+.pull-limit em { color: var(--text-primary); font-weight: 600; font-style: normal; }
+
 .yt-pull-status {
   max-width: 1800px;
-  margin: 0 auto 18px;
-  padding: 0 24px;
+  margin: 0 auto;
+  padding: 10px 24px 0;
   font-size: 13px;
 }
 .yt-pull-status .status { color: var(--text-primary); }
 .yt-pull-status .status.loading { color: var(--text-secondary); }
 .yt-pull-status .status.error { color: #ff6e6e; }
 .yt-pull-status .status.muted { color: var(--text-muted); }
-
-/* big home-style grid (matches HomeGrid) */
-.video-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 16px;
-  max-width: 1800px;
-  margin: 0 auto;
-}
-
-@media (max-width: 600px) {
-  .video-grid { grid-template-columns: 1fr; }
-}

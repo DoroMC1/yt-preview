@@ -96,8 +96,12 @@ async function ytSearch(query, limit) {
   const results = await Promise.allSettled(
     queries.map((q) => ytSearchOnce(q, PER_QUERY))
   )
+  let firstError = null
   for (const r of results) {
-    if (r.status !== 'fulfilled') continue
+    if (r.status !== 'fulfilled') {
+      if (!firstError) firstError = r.reason
+      continue
+    }
     for (const it of r.value) {
       if (it.id && !seen.has(it.id)) {
         seen.add(it.id)
@@ -107,6 +111,8 @@ async function ytSearch(query, limit) {
     }
     if (items.length >= limit) break
   }
+  // If every query failed, surface the error instead of a silent empty list.
+  if (items.length === 0 && firstError) throw firstError
   return items.slice(0, limit)
 }
 
@@ -177,7 +183,15 @@ async function handle(req, res, url) {
         res.end(JSON.stringify({ ok: true, items: [] }))
         return
       }
-      const items = await ytSearch(q, limit)
+      let items
+      try {
+        items = await ytSearch(q, limit)
+      } catch (e) {
+        const msg = e.message || 'YouTube search failed'
+        res.writeHead(500, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ ok: false, error: /ENOENT/.test(msg) ? 'yt-dlp not found — install it with `pip install yt-dlp`' : msg }))
+        return
+      }
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ ok: true, items }))
       return

@@ -31,40 +31,6 @@
 
 .yt-logo { display: flex; align-items: center; }
 
-.header-center { flex: 0 1 640px; }
-
-.search-bar {
-  display: flex;
-  max-width: 640px;
-}
-
-.search-bar input {
-  flex: 1;
-  height: 40px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-input);
-  border-right: none;
-  border-radius: 40px 0 0 40px;
-  color: var(--text-primary);
-  padding: 0 16px;
-  font-size: 16px;
-  outline: none;
-  font-family: inherit;
-}
-
-.search-btn {
-  width: 64px;
-  height: 40px;
-  background: var(--bg-search-btn);
-  border: 1px solid var(--border-input);
-  border-radius: 0 40px 40px 0;
-  color: var(--text-primary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .header-right {
   display: flex;
   align-items: center;
@@ -109,7 +75,3 @@
   justify-content: center;
 }
 .settings-btn:hover { background: var(--bg-elevated); }
-
-@media (max-width: 600px) {
-  .header-center { display: none; }
-}

@@ -1,23 +1,9 @@
-/* Merged YT home page: search bar, status, and one big video grid.
-   Reuses the .video-grid grid from HomeGrid.css; reuses PullCard.css,
-   VideoCard.css, and the bar/chip styles from YTPullBar.css. */
+/* Merged YT home page: one big video grid. The search bar + status live in
+   YTPullBar.css (rendered globally by App above the tabs). */
 
 .merged-home {
-  padding: 112px 24px 90px;
+  padding: 16px 24px 90px;
 }
-
-/* The search bar and chips are styled by YTPullBar.css (imported by YTPullBar).
-   This file only needs the status line + the grid wrapper. */
-.merged-status {
-  max-width: 1800px;
-  margin: 8px auto 18px;
-  padding: 0 24px;
-  font-size: 13px;
-}
-.merged-status .status { color: var(--text-primary); }
-.merged-status .status.loading { color: var(--text-secondary); }
-.merged-status .status.error { color: #ff6e6e; }
-.merged-status .status.muted { color: var(--text-muted); }
 
 .merged-grid {
   display: grid;

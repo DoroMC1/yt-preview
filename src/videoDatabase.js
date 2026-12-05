@@ -47,28 +47,19 @@ const videoDatabase = [
 export default videoDatabase
 
 // ─── YT Pull helpers ────────────────────────────────
-// Category key -> label (shown as chips in the search bar).
-export const CATEGORY_LABELS = {
-  "": "All",
-  "10": "Music",
-  "20": "Film & Video",
-  "28": "Nonprofit",
-  "30": "Animation",
-  "36": "Video Gaming",
-  "40": "Science & Tech",
-  "42": "Autos & Vehicles",
-  "43": "Pets & Animals",
-  "45": "People",
-  "46": "Sports",
-  "48": "Travel",
-
-  // ── Minecraft Redstone ── (broad -> specific)
-  "mc": "Minecraft Redstone",
-  "mct": "Redstone Tutorials",
-  "mcm": "Redstone Machines",
-  "mcr": "Redstone Tricks",
-  "mci": "Redstone Ideas",
+// Classify a pulled video into a "type" bucket so the search bar can filter
+// what gets shown (video / short / trailer / review / official).
+function typeTags(item) {
+  const t = (item.title || '').toLowerCase()
+  const c = (item.channel || '').toLowerCase()
+  if (/\b(short|shorts)\b/.test(t) || (item.duration && item.duration.startsWith('0:0') && item.duration.length <= 4)) return 'short'
+  if (/\b(rev|trailer|preview|teaser)\b/.test(t)) return 'trailer'
+  if (/\b(official|live|stream)\b/.test(t) || /\bofficial\b/.test(c)) return 'official'
+  if (/\b(review|vs|battle)\b/.test(t)) return 'review'
+  return 'video'
 }
+
+export { typeTags }
 
 function formatDuration(seconds) {
   let total = Math.floor(seconds || 0)

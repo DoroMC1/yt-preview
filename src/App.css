@@ -1,3 +1,10 @@
+/* ─── Search bar (global) ─── */
+/* The combined search bar sits in normal flow above the view content; the
+   top padding clears the fixed header + tabs so it is visible on every page. */
+.yt-search-bar-wrap {
+  padding-top: 112px;
+}
+
 /* ─── Tabs ─── */
 .yt-tabs {
   position: fixed;

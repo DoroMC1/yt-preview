@@ -14,9 +14,11 @@ inside the app.
   YouTube results (thumbnails + metadata) via `/yt` — so search behaves like
   YouTube search and reliably returns **many results** (fan-out of multiple
   queries merged, not a single thin query)
-- **Topic/niche chips**: Music, Gaming, Tech, Sports, Travel, … and a dedicated
-  **Minecraft Redstone** block (broad Redstone, Tutorials, Machines, Tricks, Ideas)
-  so you can pull exactly the Redstone content you want
+- **Combined search bar on every page**: one working bar (query input + niche
+  chips + video-type filters + result limit) above the view tabs; it auto-pulls
+  when you type or pick a niche, and the results show in all three views
+- **Minecraft Redstone niches** (data-driven): All, broad Redstone, Tutorials,
+  Machines, Tricks, Ideas — so you can pull exactly the Redstone content you want
 - **Randomize**: shuffle surrounding thumbnails and your video's position in the layout
 - **Persistent**: your thumbnail and settings are saved in localStorage across sessions
 - **One-command start**: `./start.sh` installs, builds, and runs everything
@@ -71,6 +73,36 @@ instead of a handful.
 | `YT_FANOUT`         | `5`     | how many related queries to fan out  |
 | `YT_PER_QUERY`      | `12`   | max results fetched per query        |
 | `PORT`              | `8733`  | server port                           |
+
+## Niches (data-driven)
+
+The niche chips in the search bar come from a single source of truth:
+`src/niches.js`. To add, remove, or rename a niche, edit only that file — no
+other code changes needed.
+
+```js
+export const NICHES = [
+  { label: 'All', query: '' },
+  { label: 'Minecraft Redstone', query: 'minecraft redstone' },
+  ...
+]
+```
+
+Each entry has two fields:
+
+- `label` — the text shown on the chip (must be unique)
+- `query` — the YouTube search term used when that chip is selected. Leave it
+  empty (`''`) for "All", which pulls trending videos when no custom query is
+  typed.
+
+Rules:
+
+1. **Keep `"All"` first** — it is the default niche and falls back to a
+   trending pull when the user hasn't typed anything.
+2. Only Minecraft-related niches are kept in this project; non-Minecraft
+   topics were removed.
+3. The app validates saved state against this list, so stale/unknown niche
+   names from old localStorage entries automatically reset to "All".
 
 ## Dependencies
 

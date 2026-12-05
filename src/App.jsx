@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import html2canvas from 'html2canvas'
 import Header from './components/Header'
 import EditorPanel from './components/EditorPanel'
@@ -10,7 +10,9 @@ import ExportModal from './components/ExportModal'
 import ThumbnailLibrary from './components/ThumbnailLibrary'
 import MultiPreview from './components/MultiPreview'
 import DropOverlay from './components/DropOverlay'
-import videoDatabase from './videoDatabase'
+import videoDatabase, { toCards, typeTags } from './videoDatabase'
+import { NICHES } from './niches.js'
+import YTPullBar from './components/YTPullBar'
 import './App.css'
 
 function shuffle(arr) {
@@ -47,6 +49,32 @@ function sanitizeVideoCount(v, fallback) {
   return Number.isInteger(v) && v >= 1 && v <= 100 ? v : fallback
 }
 
+// Default video-type filters for the search bar (which pulled videos to show).
+const DEFAULT_TYPES = { video: true, short: true, trailer: false, review: false, official: false }
+
+function sanitizeQuery(v) {
+  return typeof v === 'string' ? v.slice(0, 140) : ''
+}
+
+function sanitizeNiche(v) {
+  return NICHES.some((n) => n.label === v) ? v : 'All'
+}
+
+function sanitizeTypes(raw) {
+  const t = raw && typeof raw === 'object' ? raw : {}
+  return {
+    video: !!t.video,
+    short: !!t.short,
+    trailer: !!t.trailer,
+    review: !!t.review,
+    official: !!t.official,
+  }
+}
+
+function sanitizeLimit(v) {
+  return Number.isInteger(v) && v >= 1 && v <= 100 ? v : 40
+}
+
 function sanitizeView(v) {
   return v === 'sidebar' || v === 'search' ? v : 'home'
 }
@@ -72,10 +100,17 @@ function loadSaved() {
       parsed.videoCount = sanitizeVideoCount(parsed.videoCount, 40)
       parsed.view = sanitizeView(parsed.view)
       parsed.library = sanitizeLibrary(parsed.library)
+      parsed.query = sanitizeQuery(parsed.query)
+      parsed.niche = sanitizeNiche(parsed.niche)
+      parsed.types = sanitizeTypes(parsed.types)
+      parsed.limit = sanitizeLimit(parsed.limit)
       return parsed
     }
   } catch {}
-  return { initialPosition: { ...DEFAULT_INITIAL_POSITION }, videoCount: 40, view: 'home', library: [] }
+  return {
+    initialPosition: { ...DEFAULT_INITIAL_POSITION }, videoCount: 40, view: 'home', library: [],
+    query: '', niche: 'All', types: DEFAULT_TYPES, limit: 40,
+  }
 }
 
 function fileToDataURL(file) {
@@ -106,6 +141,10 @@ function App() {
   const [libOpen, setLibOpen] = useState(false)
   const [library, setLibrary] = useState(saved.library || [])
   const [pulled, setPulled] = useState({ items: [], count: 0, loading: false, error: '' })
+  const [query, setQuery] = useState(saved.query || '')
+  const [niche, setNiche] = useState(saved.niche || 'All')
+  const [types, setTypes] = useState(saved.types || DEFAULT_TYPES)
+  const [limit, setLimit] = useState(saved.limit ?? 40)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -122,10 +161,10 @@ function App() {
   useEffect(() => {
     const data = {
       title, duration, channel, thumbnail, theme, initialPosition,
-      videoCount, view, library,
+      videoCount, view, library, query, niche, types, limit,
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  }, [title, duration, channel, thumbnail, theme, initialPosition, videoCount, view, library])
+  }, [title, duration, channel, thumbnail, theme, initialPosition, videoCount, view, library, query, niche, types, limit])
 
   // Random seeded fake videos used only when nothing has been pulled yet.
   const { homeVideos } = useMemo(() => {
@@ -175,6 +214,41 @@ function App() {
   const handleLibraryPick = useCallback((item) => {
     if (item && item.dataUrl) setThumbnail(item.dataUrl)
   }, [])
+
+  // Pull real YouTube results for the current query/niche into all views.
+  const pull = useCallback(async () => {
+    if (pulled.loading) return
+    const nicheQuery = NICHES.find((n) => n.label === niche)?.query || ''
+    const term = (query || '').trim() || nicheQuery || 'trending'
+    setPulled({ items: [], count: 0, loading: true, error: '' })
+    try {
+      const r = await fetch('/yt?q=' + encodeURIComponent(term) + '&limit=' + limit)
+      const j = await r.json()
+      if (j.error) throw new Error(j.error)
+      const cards = toCards(j.items || [])
+      setPulled({ items: cards, count: cards.length, loading: false, error: '' })
+    } catch (e) {
+      const msg = e.message || 'Failed to fetch YouTube results'
+      setPulled({ items: [], count: 0, loading: false, error: msg })
+    }
+  }, [query, niche, limit, pulled.loading])
+
+  const pullRef = useRef(null)
+  useEffect(() => { pullRef.current = pull }, [pull])
+
+  // Auto-pull like YT search: debounced on query / niche change (and once on mount).
+  useEffect(() => {
+    const t = setTimeout(() => pullRef.current(), 450)
+    return () => clearTimeout(t)
+  }, [query, niche])
+
+  // Items actually shown in the grids, filtered by the selected video types.
+  const visibleItems = useMemo(
+    () => pulled.items.filter((it) => types[typeTags(it)]),
+    [pulled.items, types]
+  )
+
+  const handleToggleType = useCallback((k) => setTypes((t) => ({ ...t, [k]: !t[k] })), [])
 
   // Toggle the thumbnail library modal.
   const handleOpenLibrary = useCallback(() => setLibOpen(true), [])
@@ -423,6 +497,24 @@ function App() {
         <button className={'tab' + (view === 'search' ? ' active' : '')} onClick={() => setView('search')}>Search Results</button>
       </nav>
 
+      {/* Combined search bar — available on every page. */}
+      <div className="yt-search-bar-wrap">
+        <YTPullBar
+          query={query}
+          onQueryChange={setQuery}
+          niche={niche}
+          onNicheChange={setNiche}
+          types={types}
+          onToggleType={handleToggleType}
+          limit={limit}
+          onLimitChange={setLimit}
+          onPull={pull}
+          loading={pulled.loading}
+          error={pulled.error}
+          count={visibleItems.length}
+        />
+      </div>
+
       {view === 'home' && (
         <HomeMerged
           thumbnail={thumbnail}
@@ -431,12 +523,13 @@ function App() {
           channel={displayChannel}
           onFileSelect={handleImage}
           videos={homeVideos}
+          pulledItems={visibleItems}
+          loading={pulled.loading}
+          error={pulled.error}
           userPosition={userPosition}
           scrollKey={scrollKey}
           onPlaceAt={handlePlaceAtVisual}
           onPick={handlePullPick}
-          onItemsChange={setPulled}
-          videoCount={videoCount}
         />
       )}
 
@@ -447,7 +540,7 @@ function App() {
           duration={displayDuration}
           channel={displayChannel}
           onFileSelect={handleImage}
-          videos={pulled.items.length ? pulled.items : homeVideos}
+          videos={visibleItems.length ? visibleItems : homeVideos}
           userPosition={userPosition}
           scrollKey={scrollKey}
           onPlaceAt={handlePlaceAtVisual}
@@ -461,7 +554,7 @@ function App() {
           duration={displayDuration}
           channel={displayChannel}
           onFileSelect={handleImage}
-          videos={pulled.items.length ? pulled.items : homeVideos}
+          videos={visibleItems.length ? visibleItems : homeVideos}
           userPosition={userPosition}
           scrollKey={scrollKey}
           onPlaceAt={handlePlaceAtVisual}
