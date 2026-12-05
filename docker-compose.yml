@@ -32,6 +32,4 @@ services:
       - PORT=8733
     ports:
       - "8733:8733"
-    depends_on:
-      - tailscale
     restart: unless-stopped

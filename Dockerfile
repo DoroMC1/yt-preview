@@ -19,12 +19,12 @@ ENV PORT=8733
 
 # yt-dlp for the /yt backend (YouTube search without API key)
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends python3 pip3 && \
+    apt-get install -y --no-install-recommends python3 python3-pip && \
     rm -rf /var/lib/apt/lists/* && \
     python3 -m pip install --break-system-packages yt-dlp
 
 COPY server.js ./server.js
-COPY dist/ ./dist/
+COPY --from=build /app/dist/ ./dist/
 
 EXPOSE 8733
 
