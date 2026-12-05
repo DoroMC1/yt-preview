@@ -1,0 +1,37 @@
+# yt-preview on Tailscale — see https://tailscale.com/docs/features/containers/docker/how-to/connect-docker-container
+#
+# Usage:
+#   docker compose up -d                          # run the app (accessible via the host's Tailscale IP)
+#   docker compose --profile tailscale up -d      # also start a Tailscale client container for this stack
+#                                                 # (requires TS_AUTHKEY in .env, see .env.example)
+#
+# Access from any device on your tailnet:
+#   http://<minetan>.taileac19e.ts.net:8733/thumbnail/
+
+services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: yt-preview-tailscale
+    hostname: yt-preview
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+    volumes:
+      - ./tailscale-state:/var/lib/tailscale
+    cap_add:
+      - net_admin
+      - net_raw
+    restart: unless-stopped
+    profiles:
+      - tailscale
+
+  yt-preview:
+    build: .
+    container_name: yt-preview
+    environment:
+      - PORT=8733
+    ports:
+      - "8733:8733"
+    depends_on:
+      - tailscale
+    restart: unless-stopped

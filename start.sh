@@ -39,9 +39,9 @@ else
 fi
 
 # 3. Run the local server (serves dist/ + /yt backend)
-echo "==> Starting server on http://127.0.0.1:${PORT}"
-echo "    app -> http://127.0.0.1:${PORT}/thumbnail/"
-echo "    yt  -> http://127.0.0.1:${PORT}/yt?q=music&limit=40"
+echo "==> Starting server on http://0.0.0.0:${PORT}"
+echo "    app -> http://0.0.0.0:${PORT}/thumbnail/"
+echo "    yt  -> http://0.0.0.0:${PORT}/yt?q=music&limit=40"
 echo ""
 echo "Tip: the /yt endpoint needs 'yt-dlp' installed. If it's missing, run:"
 echo "  pip install yt-dlp   (or 'pipx install yt-dlp')"

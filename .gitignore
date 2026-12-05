@@ -21,3 +21,6 @@ desktop.ini
 
 # Misc
 *.local
+.env
+tailscale-state/
+preview_screenshot.png
