@@ -82,24 +82,24 @@ function sanitizeView(v) {
 
 function sanitizeLibrary(raw) {
   if (!Array.isArray(raw)) return []
-  return raw
+    return raw
     .filter((it) => it && typeof it.dataUrl === 'string')
     .map((it) => ({
       id: String(it.id || Math.random().toString(36).slice(2, 8)),
-      name: String(it.name || 'thumbnail'),
-      dataUrl: it.dataUrl,
+                  name: String(it.name || 'thumbnail'),
+                  dataUrl: it.dataUrl,
     }))
     .slice(0, 50)
 }
 
 function sanitizeCompareItems(raw) {
   if (!Array.isArray(raw)) return []
-  return raw
+    return raw
     .filter((it) => it && typeof it.dataUrl === 'string')
     .map((it) => ({
       id: String(it.id || Math.random().toString(36).slice(2, 8)),
-      name: String(it.name || 'thumbnail'),
-      dataUrl: it.dataUrl,
+                  name: String(it.name || 'thumbnail'),
+                  dataUrl: it.dataUrl,
     }))
     .slice(0, 50)
 }
@@ -233,9 +233,9 @@ function App() {
   // Add a library thumbnail to the comparison set (deduped by id).
   const handleCompareAdd = useCallback((item) => {
     if (!item || !item.dataUrl) return
-    setCompareItems((prev) =>
+      setCompareItems((prev) =>
       prev.some((it) => it.id === item.id) ? prev : [...prev, { id: item.id, name: item.name, dataUrl: item.dataUrl }]
-    )
+      )
   }, [])
 
   const handleCompareRemove = useCallback((id) => {
@@ -247,19 +247,19 @@ function App() {
   // Pull real YouTube results for the current query/niche into all views.
   const pull = useCallback(async () => {
     if (pulled.loading) return
-    const nicheQuery = NICHES.find((n) => n.label === niche)?.query || ''
-    const term = (query || '').trim() || nicheQuery || 'trending'
-    setPulled({ items: [], count: 0, loading: true, error: '' })
-    try {
-      const r = await fetch('/yt?q=' + encodeURIComponent(term) + '&limit=' + limit)
-      const j = await r.json()
-      if (j.error) throw new Error(j.error)
-      const cards = toCards(j.items || [])
-      setPulled({ items: cards, count: cards.length, loading: false, error: '' })
-    } catch (e) {
-      const msg = e.message || 'Failed to fetch YouTube results'
-      setPulled({ items: [], count: 0, loading: false, error: msg })
-    }
+      const nicheQuery = NICHES.find((n) => n.label === niche)?.query || ''
+      const term = (query || '').trim() || nicheQuery || 'trending'
+      setPulled({ items: [], count: 0, loading: true, error: '' })
+      try {
+        const r = await fetch('/yt?q=' + encodeURIComponent(term) + '&limit=' + limit)
+        const j = await r.json()
+        if (j.error) throw new Error(j.error)
+          const cards = toCards(j.items || [])
+          setPulled({ items: cards, count: cards.length, loading: false, error: '' })
+      } catch (e) {
+        const msg = e.message || 'Failed to fetch YouTube results'
+        setPulled({ items: [], count: 0, loading: false, error: msg })
+      }
   }, [query, niche, limit, pulled.loading])
 
   const pullRef = useRef(null)
@@ -274,7 +274,7 @@ function App() {
   // Items actually shown in the grids, filtered by the selected video types.
   const visibleItems = useMemo(
     () => pulled.items.filter((it) => types[typeTags(it)]),
-    [pulled.items, types]
+                               [pulled.items, types]
   )
 
   const handleToggleType = useCallback((k) => setTypes((t) => ({ ...t, [k]: !t[k] })), [])
@@ -286,10 +286,10 @@ function App() {
   // A pulled YouTube thumbnail fills the editor and pre-fills the metadata.
   const handlePullPick = useCallback((item) => {
     if (!item || !item.thumbnailUrl) return
-    setThumbnail(item.thumbnailUrl)
-    if (item.title) setTitle(item.title)
-    if (item.channel) setChannel(item.channel)
-    if (item.duration) setDuration(item.duration)
+      setThumbnail(item.thumbnailUrl)
+      if (item.title) setTitle(item.title)
+        if (item.channel) setChannel(item.channel)
+          if (item.duration) setDuration(item.duration)
   }, [])
 
   // Resolution presets for the photo export. `natural` keeps the captured
@@ -310,136 +310,206 @@ function App() {
     // for full-page shots capture the app root element — the only in-flow
     // child of body — which contains everything visible on the page.
     const targetEl = area === 'full'
-      ? document.body.firstElementChild || document.body
-      : document.querySelector(
-          area === 'home' ? '.merged-home .merged-grid'
-          : area === 'sidebar' ? '.yt-sidebar-view'
-          : '.yt-search-view')
+    ? document.body.firstElementChild || document.body
+    : document.querySelector(
+      area === 'home' ? '.merged-home .merged-grid'
+      : area === 'sidebar' ? '.yt-sidebar-view'
+      : '.yt-search-view')
     if (!targetEl) throw new Error('Could not find the selected area — switch to that tab first.')
-    const clone = targetEl.cloneNode(true)
-    // Don't capture open modals in a full-page shot.
-    clone.querySelectorAll('.settings-backdrop, .export-backdrop, .lib-modal').forEach((el) => el.remove())
-    // Fixed-position chrome (header, tabs, editor panel) would render at
-    // viewport coordinates inside the off-screen holder — make them static so
-    // they appear in-flow. The editor panel is pinned to the viewport bottom
-    // on screen, so move it to the end of the clone to match that layout.
-    clone.querySelectorAll('.yt-header, .yt-tabs, .editor-panel').forEach((el) => {
-      el.style.position = 'static'
-      el.style.top = ''
-      el.style.bottom = ''
-      el.style.left = ''
-      el.style.right = ''
-    })
-    const editorPanel = clone.querySelector('.editor-panel')
-    if (editorPanel) clone.appendChild(editorPanel)
-    const holder = document.createElement('div')
-    holder.style.cssText = 'position:fixed;top:-9999px;left:0;width:' + targetEl.offsetWidth + 'px;'
-    holder.appendChild(clone)
-    document.body.appendChild(holder)
-    try {
-      const imgs = Array.from(clone.querySelectorAll('img'))
-      // Lazy images never load while off-screen — force eager loading on the clone.
-      imgs.forEach((img) => img.removeAttribute('loading'))
-      await Promise.all(imgs.map(async (img) => {
-        const src = img.getAttribute('src') || ''
-        if (!src || src.startsWith('data:')) return
+      const clone = targetEl.cloneNode(true)
+      // Don't capture open modals in a full-page shot.
+      clone.querySelectorAll('.settings-backdrop, .export-backdrop, .lib-modal').forEach((el) => el.remove())
+      // Fixed-position chrome (header, tabs, editor panel) would render at
+      // viewport coordinates inside the off-screen holder — make them static so
+      // they appear in-flow. The editor panel is pinned to the viewport bottom
+      // on screen, so move it to the end of the clone to match that layout.
+      clone.querySelectorAll('.yt-header, .yt-tabs, .editor-panel').forEach((el) => {
+        el.style.position = 'static'
+        el.style.top = ''
+        el.style.bottom = ''
+        el.style.left = ''
+        el.style.right = ''
+      })
+      const editorPanel = clone.querySelector('.editor-panel')
+      if (editorPanel) clone.appendChild(editorPanel)
+        const holder = document.createElement('div')
+        holder.style.cssText = 'position:fixed;top:-9999px;left:0;width:' + targetEl.offsetWidth + 'px;'
+        holder.appendChild(clone)
+        document.body.appendChild(holder)
         try {
-          const buf = await fetch(src, { redirect: 'follow' })
-          const blob = await buf.blob()
-          const reader = new FileReader()
-          const dataUrl = await new Promise((resolve, reject) => {
-            reader.onload = () => resolve(reader.result)
-            reader.onerror = () => reject(new Error('Failed to read image'))
-            reader.readAsDataURL(blob)
-          })
-          img.src = dataUrl
-        } catch {}
-      }))
-      // Wait for any remaining images (fetch failed) with a timeout guard so
-      // the export can never hang forever.
-      await Promise.all(imgs.map((img) => new Promise((resolve) => {
-        if (img.complete || !img.getAttribute('src')) return resolve()
-        const t = setTimeout(resolve, 10000)
-        img.onload = () => { clearTimeout(t); resolve() }
-        img.onerror = () => { clearTimeout(t); resolve() }
-      })))
-      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-primary') || '#1e1e2c'
-      const canvas = await html2canvas(clone, {
-        scale: 2,
-        backgroundColor: bg,
-        logging: false,
-        useCors: true,
-      })
-      // Apply the resolution preset: cover-crop into a fixed-size canvas.
-      let outCanvas = canvas
-      const preset = EXPORT_PRESETS[presetKey]
-      if (preset) {
-        outCanvas = document.createElement('canvas')
-        outCanvas.width = preset.w
-        outCanvas.height = preset.h
-        const ctx = outCanvas.getContext('2d')
-        ctx.fillStyle = bg
-        ctx.fillRect(0, 0, preset.w, preset.h)
-        // The visible source window in canvas pixels (cover-crop).
-        const scale = Math.max(preset.w / canvas.width, preset.h / canvas.height)
-        const wSrc = preset.w / scale
-        const hSrc = preset.h / scale
-        // Center horizontally; anchor to the top when content is taller than
-        // the frame (so tall grids start at the top of the export), otherwise
-        // center vertically.
-        let sx = (canvas.width - wSrc) / 2
-        let sy = canvas.height >= hSrc ? 0 : (canvas.height - hSrc) / 2
-        // Keep the user's own thumbnail in frame: if the default crop would
-        // cut off their card, shift the window minimally so it fits.
-        if (thumbnail) {
-          const card = clone.querySelector('img[alt="Your thumbnail"]')?.closest('.video-card, .sidebar-card, .search-card')
-          if (card) {
-            const cRect = card.getBoundingClientRect()
-            const tRect = clone.getBoundingClientRect()
-            // Canvas px = CSS px * (canvas.width / element width).
-            const k = canvas.width / Math.max(tRect.width, 1)
-            const cx1 = (cRect.left - tRect.left) * k
-            const cy1 = (cRect.top - tRect.top) * k
-            const cx2 = (cRect.right - tRect.left) * k
-            const cy2 = (cRect.bottom - tRect.top) * k
-            if (!(sx <= cx1 && sx + wSrc >= cx2 && sy <= cy1 && sy + hSrc >= cy2)) {
-              // Valid window positions that keep the card inside:
-              // [cx2 - wSrc, cx1] ∩ [0, W - wSrc] (same for y). Clamp the
-              // default position into that range — a minimal shift.
-              const loX = Math.max(cx2 - wSrc, 0)
-              const hiX = Math.min(cx1, canvas.width - wSrc)
-              if (loX <= hiX) sx = Math.min(Math.max(sx, loX), hiX)
-              const loY = Math.max(cy2 - hSrc, 0)
-              const hiY = Math.min(cy1, canvas.height - hSrc)
-              if (loY <= hiY) sy = Math.min(Math.max(sy, loY), hiY)
-            }
+          window.__exportLog = []
+          const xlog = (...a) => window.__exportLog.push(a.map(String).join(' '))
+          const imgs = Array.from(clone.querySelectorAll('img'))
+          // Lazy images never load while off-screen — force eager loading on the clone.
+          imgs.forEach((img) => img.removeAttribute('loading'))
+          await Promise.all(imgs.map(async (img) => {
+            const src = img.getAttribute('src') || ''
+            if (!src || src.startsWith('data:')) return
+              try {
+                const buf = await fetch(src, { redirect: 'follow' })
+                const blob = await buf.blob()
+                const reader = new FileReader()
+                const dataUrl = await new Promise((resolve, reject) => {
+                  reader.onload = () => resolve(reader.result)
+                  reader.onerror = () => reject(new Error('Failed to read image'))
+                  reader.readAsDataURL(blob)
+                })
+                img.src = dataUrl
+              } catch {}
+          }))
+          xlog('after-fetch', imgs.map((i) => `${(i.getAttribute('src') || '').slice(0, 15)} nw=${i.naturalWidth} nh=${i.naturalHeight}`).join(' | '))
+          // Wait for any remaining images (fetch failed) with a timeout guard so
+          // the export can never hang forever.
+          await Promise.all(imgs.map((img) => new Promise((resolve) => {
+            if (img.complete || !img.getAttribute('src')) return resolve()
+              const t = setTimeout(resolve, 10000)
+              img.onload = () => { clearTimeout(t); resolve() }
+              img.onerror = () => { clearTimeout(t); resolve() }
+          })))
+
+          // Match the user's thumbnail box to their upload's natural ratio
+          const userImg = clone.querySelector('img[alt="Your thumbnail"]')
+          if (userImg && userImg.naturalWidth > 0 && userImg.naturalHeight > 0) {
+            const box = userImg.closest('.thumbnail')
+            if (box) box.style.aspectRatio = `${userImg.naturalWidth} / ${userImg.naturalHeight}`
           }
-        }
-        ctx.drawImage(canvas, sx, sy, wSrc, hSrc, 0, 0, preset.w, preset.h)
+
+          // Trim baked-in black bars (YouTube hqdefault 4:3 letterboxes) and
+          // cover-crop every image to its exact rendered box so html2canvas never squishes it.
+          await Promise.all(Array.from(clone.querySelectorAll('img')).map(async (img) => {
+            if (!img.naturalWidth || !img.naturalHeight) return
+              const rect = img.getBoundingClientRect()
+              if (rect.width <= 0 || rect.height <= 0) return
+
+                const fit = getComputedStyle(img).objectFit
+                xlog('prerender-check', (img.alt || '').slice(0, 20), 'rect=' + rect.width.toFixed(1) + 'x' + rect.height.toFixed(1), 'fit=' + fit, 'nw=' + img.naturalWidth, 'nh=' + img.naturalHeight)
+
+                const srcCanvas = document.createElement('canvas')
+                srcCanvas.width = img.naturalWidth
+                srcCanvas.height = img.naturalHeight
+                const sCtx = srcCanvas.getContext('2d')
+                try {
+                  sCtx.drawImage(img, 0, 0)
+                  const { data } = sCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height)
+                  const w = srcCanvas.width
+                  const h = srcCanvas.height
+                  let top = 0
+                  let bottom = h
+
+                  const isRowBlack = (y) => {
+                    for (let x = 0; x < w; x += 8) {
+                      const i = (y * w + x) * 4
+                      if (data[i] > 18 || data[i + 1] > 18 || data[i + 2] > 18) return false
+                    }
+                    return true
+                  }
+
+                  while (top < h * 0.25 && isRowBlack(top)) top++
+                    while (bottom > h * 0.75 && isRowBlack(bottom - 1)) bottom--
+
+                      const cleanH = Math.max(1, bottom - top)
+                      const bw = rect.width
+                      const bh = rect.height
+
+                      const scale = Math.max(bw / w, bh / cleanH)
+                      const drawW = w * scale * 2
+                      const drawH = cleanH * scale * 2
+
+                      const out = document.createElement('canvas')
+                      out.width = Math.max(1, Math.round(bw * 2))
+                      out.height = Math.max(1, Math.round(bh * 2))
+                      const oCtx = out.getContext('2d')
+
+                      oCtx.drawImage(
+                        srcCanvas,
+                        0, top, w, cleanH,
+                        (out.width - drawW) / 2, (out.height - drawH) / 2, drawW, drawH
+                      )
+
+                      img.src = out.toDataURL('image/png')
+                      img.style.objectFit = 'fill'
+                      xlog('prerender-done', (img.alt || '').slice(0, 20), 'canvas=' + out.width + 'x' + out.height)
+                } catch {}
+          }))
+
+          xlog('before-h2c', 'imgs=' + clone.querySelectorAll('img').length, 'dataUrls=' + Array.from(clone.querySelectorAll('img')).filter((i) => (i.getAttribute('src') || '').startsWith('data:')).length)
+          const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-primary') || '#1e1e2c'
+  const canvas = await html2canvas(clone, {
+    scale: 2,
+    backgroundColor: bg,
+    logging: false,
+    useCors: true,
+  })
+
+  // Apply the resolution preset: cover-crop into a fixed canvas without out-of-bounds black bars.
+  let outCanvas = canvas
+  const preset = EXPORT_PRESETS[presetKey]
+  if (preset) {
+    outCanvas = document.createElement('canvas')
+    outCanvas.width = preset.w
+    outCanvas.height = preset.h
+    const ctx = outCanvas.getContext('2d')
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, preset.w, preset.h)
+
+    const targetW = preset.w
+    const targetH = preset.h
+    const srcW = canvas.width
+    const srcH = canvas.height
+
+    const targetRatio = targetW / targetH
+    const srcRatio = srcW / srcH
+
+    let wSrc, hSrc, sx, sy
+
+    if (srcRatio > targetRatio) {
+      // Source is wider than preset -> fit height, crop left/right equally
+      hSrc = srcH
+      wSrc = srcH * targetRatio
+      sx = (srcW - wSrc) / 2
+      sy = 0
+    } else {
+      // Source is taller than preset -> fit width, crop top/bottom equally
+      wSrc = srcW
+      hSrc = srcW / targetRatio
+
+      // Clamp source height to canvas height to prevent out-of-bounds sampling
+      if (hSrc > srcH) {
+        hSrc = srcH
+        wSrc = srcH * targetRatio
+        sx = (srcW - wSrc) / 2
+      } else {
+        sx = 0
       }
-      const blob = await new Promise((resolve, reject) => {
-        outCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Failed to encode canvas')), 'image/png')
-      })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = (title || 'yt-preview') + '-preview.png'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 30000)
-    } catch (e) {
-      throw e // The export modal shows the error inline.
-    } finally {
-      holder.remove()
+      sy = 0 // Anchor at the top of the grid so titles and top row stay fully visible
     }
+
+    ctx.drawImage(canvas, sx, sy, wSrc, hSrc, 0, 0, targetW, targetH)
+  }
+
+  const blob = await new Promise((resolve, reject) => {
+    outCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Failed to encode canvas')), 'image/png')
+  })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = (title || 'yt-preview') + '-preview.png'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 30000)
+        } catch (e) {
+          throw e // The export modal shows the error inline.
+        } finally {
+          holder.remove()
+        }
   }, [title, thumbnail])
 
   // Keyboard shortcut: R = shuffle the seeded fallback grid.
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
-      if (e.key === 'r' || e.key === 'R') handleShuffleAll()
+        if (e.key === 'r' || e.key === 'R') handleShuffleAll()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -450,13 +520,13 @@ function App() {
     const onPaste = (e) => {
       const items = e.clipboardData?.items
       if (!items) return
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          e.preventDefault()
-          handleImage(item.getAsFile())
-          return
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            e.preventDefault()
+            handleImage(item.getAsFile())
+            return
+          }
         }
-      }
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
@@ -497,146 +567,146 @@ function App() {
 
   return (
     <>
-      <Header
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onExport={() => setExportOpen(true)}
-        onOpenLibrary={handleOpenLibrary}
+    <Header
+    theme={theme}
+    onToggleTheme={toggleTheme}
+    onOpenSettings={() => setSettingsOpen(true)}
+    onExport={() => setExportOpen(true)}
+    onOpenLibrary={handleOpenLibrary}
+    />
+    <DropOverlay active={dragging} />
+
+    <EditorPanel
+    title={title}
+    duration={duration}
+    channel={channel}
+    onTitleChange={setTitle}
+    onDurationChange={setDuration}
+    onChannelChange={setChannel}
+    onFileSelect={handleImage}
+    onClear={handleClear}
+    onRandomize={handleRandomize}
+    onRandomizePosition={handleRandomizePosition}
+    onShuffleAll={handleShuffleAll}
+    />
+
+    <nav className="yt-tabs" aria-label="View mode">
+    <button className={'tab' + (view === 'home' ? ' active' : '')} onClick={() => setView('home')}>Home Grid</button>
+    <button className={'tab' + (view === 'sidebar' ? ' active' : '')} onClick={() => setView('sidebar')}>Sidebar / Up Next</button>
+    <button className={'tab' + (view === 'search' ? ' active' : '')} onClick={() => setView('search')}>Search Results</button>
+    <button className={'tab' + (view === 'compare' ? ' active' : '')} onClick={() => setView('compare')}>Compare</button>
+    </nav>
+
+    {/* Combined search bar — available on every page. */}
+    <div className="yt-search-bar-wrap">
+    <YTPullBar
+    query={query}
+    onQueryChange={setQuery}
+    niche={niche}
+    onNicheChange={setNiche}
+    types={types}
+    onToggleType={handleToggleType}
+    limit={limit}
+    onLimitChange={setLimit}
+    onPull={pull}
+    loading={pulled.loading}
+    error={pulled.error}
+    count={visibleItems.length}
+    />
+    </div>
+
+    {view === 'home' && (
+      <HomeMerged
+      thumbnail={thumbnail}
+      title={displayTitle}
+      duration={displayDuration}
+      channel={displayChannel}
+      onFileSelect={handleImage}
+      videos={homeVideos}
+      pulledItems={visibleItems}
+      loading={pulled.loading}
+      error={pulled.error}
+      userPosition={userPosition}
+      scrollKey={scrollKey}
+      onPlaceAt={handlePlaceAtVisual}
+      onPick={handlePullPick}
       />
-      <DropOverlay active={dragging} />
+    )}
 
-      <EditorPanel
-        title={title}
-        duration={duration}
-        channel={channel}
-        onTitleChange={setTitle}
-        onDurationChange={setDuration}
-        onChannelChange={setChannel}
-        onFileSelect={handleImage}
-        onClear={handleClear}
-        onRandomize={handleRandomize}
-        onRandomizePosition={handleRandomizePosition}
-        onShuffleAll={handleShuffleAll}
+    {view === 'sidebar' && (
+      <SidebarView
+      thumbnail={thumbnail}
+      title={displayTitle}
+      duration={displayDuration}
+      channel={displayChannel}
+      onFileSelect={handleImage}
+      videos={visibleItems.length ? visibleItems : homeVideos}
+      userPosition={userPosition}
+      scrollKey={scrollKey}
+      onPlaceAt={handlePlaceAtVisual}
       />
+    )}
 
-      <nav className="yt-tabs" aria-label="View mode">
-        <button className={'tab' + (view === 'home' ? ' active' : '')} onClick={() => setView('home')}>Home Grid</button>
-        <button className={'tab' + (view === 'sidebar' ? ' active' : '')} onClick={() => setView('sidebar')}>Sidebar / Up Next</button>
-        <button className={'tab' + (view === 'search' ? ' active' : '')} onClick={() => setView('search')}>Search Results</button>
-        <button className={'tab' + (view === 'compare' ? ' active' : '')} onClick={() => setView('compare')}>Compare</button>
-      </nav>
-
-      {/* Combined search bar — available on every page. */}
-      <div className="yt-search-bar-wrap">
-        <YTPullBar
-          query={query}
-          onQueryChange={setQuery}
-          niche={niche}
-          onNicheChange={setNiche}
-          types={types}
-          onToggleType={handleToggleType}
-          limit={limit}
-          onLimitChange={setLimit}
-          onPull={pull}
-          loading={pulled.loading}
-          error={pulled.error}
-          count={visibleItems.length}
-        />
-      </div>
-
-      {view === 'home' && (
-        <HomeMerged
-          thumbnail={thumbnail}
-          title={displayTitle}
-          duration={displayDuration}
-          channel={displayChannel}
-          onFileSelect={handleImage}
-          videos={homeVideos}
-          pulledItems={visibleItems}
-          loading={pulled.loading}
-          error={pulled.error}
-          userPosition={userPosition}
-          scrollKey={scrollKey}
-          onPlaceAt={handlePlaceAtVisual}
-          onPick={handlePullPick}
-        />
-      )}
-
-      {view === 'sidebar' && (
-        <SidebarView
-          thumbnail={thumbnail}
-          title={displayTitle}
-          duration={displayDuration}
-          channel={displayChannel}
-          onFileSelect={handleImage}
-          videos={visibleItems.length ? visibleItems : homeVideos}
-          userPosition={userPosition}
-          scrollKey={scrollKey}
-          onPlaceAt={handlePlaceAtVisual}
-        />
-      )}
-
-      {view === 'search' && (
-        <SearchView
-          thumbnail={thumbnail}
-          title={displayTitle}
-          duration={displayDuration}
-          channel={displayChannel}
-          onFileSelect={handleImage}
-          videos={visibleItems.length ? visibleItems : homeVideos}
-          userPosition={userPosition}
-          scrollKey={scrollKey}
-          onPlaceAt={handlePlaceAtVisual}
-        />
-      )}
-
-      {view === 'compare' && (
-        <CompareView
-          items={compareItems}
-          onRemove={handleCompareRemove}
-          onClearAll={handleCompareClear}
-          onAdd={() => setLibOpen(true)}
-          title={displayTitle}
-          duration={displayDuration}
-          channel={displayChannel}
-        />
-      )}
-
-      <MultiPreview
-        items={library.map((it) => ({ id: it.id, url: it.dataUrl, title: it.name }))}
-        onRemove={handleLibraryDelete}
-        onOpenLibrary={() => setLibOpen(true)}
+    {view === 'search' && (
+      <SearchView
+      thumbnail={thumbnail}
+      title={displayTitle}
+      duration={displayDuration}
+      channel={displayChannel}
+      onFileSelect={handleImage}
+      videos={visibleItems.length ? visibleItems : homeVideos}
+      userPosition={userPosition}
+      scrollKey={scrollKey}
+      onPlaceAt={handlePlaceAtVisual}
       />
+    )}
 
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        videoCount={videoCount}
-        onVideoCountChange={setVideoCount}
-        initialPosition={initialPosition}
-        onChange={setInitialPosition}
-        viewCounts={{ home: HOME_COUNT, sidebar: HOME_COUNT, search: HOME_COUNT }}
-        onOpenLibrary={handleOpenLibrary}
+    {view === 'compare' && (
+      <CompareView
+      items={compareItems}
+      onRemove={handleCompareRemove}
+      onClearAll={handleCompareClear}
+      onAdd={() => setLibOpen(true)}
+      title={displayTitle}
+      duration={displayDuration}
+      channel={displayChannel}
       />
+    )}
 
-      <ExportModal
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-        view={view}
-        title={title}
-        onExport={handleExport}
-      />
+    <MultiPreview
+    items={library.map((it) => ({ id: it.id, url: it.dataUrl, title: it.name }))}
+    onRemove={handleLibraryDelete}
+    onOpenLibrary={() => setLibOpen(true)}
+    />
 
-      <ThumbnailLibrary
-        open={libOpen}
-        onClose={handleCloseLibrary}
-        library={library}
-        onAdd={handleLibraryAdd}
-        onPick={handleLibraryPick}
-        onDelete={handleLibraryDelete}
-        onAddToCompare={handleCompareAdd}
-      />
+    <SettingsModal
+    open={settingsOpen}
+    onClose={() => setSettingsOpen(false)}
+    videoCount={videoCount}
+    onVideoCountChange={setVideoCount}
+    initialPosition={initialPosition}
+    onChange={setInitialPosition}
+    viewCounts={{ home: HOME_COUNT, sidebar: HOME_COUNT, search: HOME_COUNT }}
+    onOpenLibrary={handleOpenLibrary}
+    />
+
+    <ExportModal
+    open={exportOpen}
+    onClose={() => setExportOpen(false)}
+    view={view}
+    title={title}
+    onExport={handleExport}
+    />
+
+    <ThumbnailLibrary
+    open={libOpen}
+    onClose={handleCloseLibrary}
+    library={library}
+    onAdd={handleLibraryAdd}
+    onPick={handleLibraryPick}
+    onDelete={handleLibraryDelete}
+    onAddToCompare={handleCompareAdd}
+    />
     </>
   )
 }

@@ -51,7 +51,7 @@ function ytSearchOnce(query, perQuery) {
           title: e.title || '',
           channel: e.channel || e.uploader || '',
           url: e.url || ('https://www.youtube.com/watch?v=' + e.id),
-          thumb: 'https://i.ytimg.com/vi/' + e.id + '/hqdefault.jpg',
+          thumb: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg',
           duration: formatDuration(e.duration),
           views: formatViews(e.view_count),
           published: '',
